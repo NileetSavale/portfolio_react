@@ -227,3 +227,13 @@ figure{margin:0}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:sp
 input:focus,textarea:focus{box-shadow:none}
 ::selection{background:var(--red);color:var(--bone)}
 body>div[aria-hidden].fixed.pointer-events-none{display:none}
+
+/* ---- one spacing rhythm: every gap between sections is 2 × --gap ---- */
+:root{--gap:clamp(60px,6vw,96px)}
+#about{padding-top:calc(var(--gap)*2 - var(--m));padding-bottom:var(--gap)}
+.pin,.pin{padding-top:var(--gap);padding-bottom:var(--gap)}
+#work .bar{top:var(--gap)}
+#experience{padding-top:calc(var(--gap)*2 - 22px);padding-bottom:var(--gap)}
+#moments{padding-top:var(--gap);padding-bottom:var(--gap)}
+#contact{padding-top:var(--gap)}
+@media(max-width:820px){.pin{padding-top:var(--gap);padding-bottom:var(--gap)}}
