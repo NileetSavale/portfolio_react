@@ -1,21 +1,19 @@
-import Preloader       from '@/components/Preloader'
-import TopAccent       from '@/components/TopAccent'
-import Nav             from '@/components/Nav'
-import HudBottom       from '@/components/HudBottom'
-import ScrollProgress  from '@/components/ScrollProgress'
-import SectionIndicator from '@/components/SectionIndicator'
-import FloatingSocials from '@/components/FloatingSocials'
+import localFont from 'next/font/local'
+import './site.css'
+
+// Archivo, self-hosted (OFL). Variable weight 100–900 and width 62–125%, which the big type relies on.
+const archivo = localFont({
+  src: './fonts/archivo.woff2',
+  weight: '100 900',
+  style: 'normal',
+  display: 'swap',
+  declarations: [{ prop: 'font-stretch', value: '62% 125%' }],
+})
 
 export default function PortfolioLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <ScrollProgress />
-      <Preloader />
-      <TopAccent />
-      <Nav />
-      <HudBottom />
-      <SectionIndicator />
-      <FloatingSocials />
+      <style>{`:root{--f-archivo:${archivo.style.fontFamily}}`}</style>
       {children}
     </>
   )
