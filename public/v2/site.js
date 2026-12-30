@@ -235,7 +235,9 @@ function objects(){
   const wall=new T.Group();scene.add(wall);const WN=34,WM=20,bricks=many(block(.48,.48,.62,.05,.025,true),WN*WM,wall,glaze),brick=[];
   {let s=77;const R=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<WN*WM;i++){const bad=R()<.075;brick.push({x:(i%WN-WN/2+.5)*.52,y:(Math.floor(i/WN)-WM/2+.5)*.52,bad,ph:R()*6.28,amp:.35+R()*.7,z:0,from:R()});bricks.setColorAt(i,bad?RED:C.copy(col('#1A1A1A')).lerp(col('#0E0E0E'),R()))}}
   const ray=new T.Raycaster(),flat=new T.Plane(),hit=new T.Vector3(),N3=new T.Vector3(),P3=new T.Vector3(),M2=new T.Vector2();let rise=calm.matches?1:0,mode='';
-  const lens=(m)=>{if(m===mode)return;mode=m;const w=m==='wall';scene.fog.near=w?8.5:10.6;scene.fog.far=w?18.5:15;const c=key.shadow.camera,k=w?12:6;c.left=-k;c.right=k;c.top=w?9:5;c.bottom=w?-9:-5;c.far=w?34:22;c.updateProjectionMatrix();rim.intensity=w?.25:1.5;key.intensity=w?1.35:.95};
+  const lens=(m)=>{if(m===mode)return;mode=m;const w=m==='wall';scene.fog.near=w?8.5:10.6;scene.fog.far=w?18.5:15;const c=key.shadow.camera,k=w?12:6;c.left=-k;c.right=k;c.top=w?9:5;c.bottom=w?-9:-5;c.far=w?34:22;c.updateProjectionMatrix();rim.intensity=w?.25:1.5;key.intensity=w?1.35:.95;
+    // sharper shadow texture for the 100-block sections; the 680-brick wall keeps 2048
+    const q=w?2048:4096;if(key.shadow.mapSize.x!==q){key.shadow.mapSize.set(q,q);if(key.shadow.map){key.shadow.map.dispose();key.shadow.map=null}}};
   function stepWall(top,v,small,t,dt){
     rise=Math.min(1,rise+dt/1.8);const off=clamp(-top/v);
     wall.position.set(small?.6:2.7,(small?.9:0)-top/v*H,small?-2.2:-1.3);wall.rotation.set(.1-mouse.y*.03,-.82+mouse.x*.05+off*.18,.06);wall.updateMatrixWorld();
