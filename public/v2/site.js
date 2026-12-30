@@ -152,14 +152,14 @@ $$('.wait').forEach(e=>seen.observe(e));
 function objects(){
   const canvas=$('#bot'), T=THREE, col=h=>new T.Color(h).convertSRGBToLinear();
   const gl=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
-  gl.outputEncoding=T.sRGBEncoding; gl.shadowMap.enabled=true; gl.shadowMap.type=T.PCFSoftShadowMap;
+  gl.outputEncoding=T.sRGBEncoding; gl.shadowMap.enabled=true; gl.shadowMap.type=T.PCFShadowMap;
   const scene=new T.Scene(), cam=new T.PerspectiveCamera(28,1,.1,60); cam.position.z=10;
   const room=new T.Scene(); room.background=col('#030303');
   const lamp=(i,w,h,x,y,z)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(i,i,i),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);room.add(m)};
   lamp(5,4,1.2,-3.5,6,3.5); lamp(5,.5,8,-7,0,2.5); lamp(4,.5,8,7,1,-1.5);
   scene.environment=new T.PMREMGenerator(gl).fromScene(room,.03).texture;
   const key=new T.DirectionalLight('#fff',.95); key.position.set(-4,6,6); key.castShadow=true;
-  key.shadow.mapSize.set(2048,2048); key.shadow.bias=-.0006; key.shadow.normalBias=.025; key.shadow.radius=5;
+  key.shadow.mapSize.set(1024,1024); key.shadow.bias=-.0006; key.shadow.normalBias=.025; key.shadow.radius=5;
   Object.assign(key.shadow.camera,{left:-6,right:6,top:5,bottom:-5,near:1,far:22}); scene.add(key);
   const rim=new T.DirectionalLight(col('#F2330D'),1.5); rim.position.set(6,1,-2.5); scene.add(rim);
   const RED=col('#F22A04'), BONE=col('#DEDDD6'), INK=col('#070707'), WHITE=new T.Color(1,1,1);
@@ -167,8 +167,9 @@ function objects(){
   const red=coat(RED), bone=coat(BONE), ink=coat(INK);
   const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o};
   function block(w,h,d,r,b){const x=w/2-b,y=h/2-b,s=new T.Shape();s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);
-    const g=new T.ExtrudeGeometry(s,{depth:d-2*b,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:4,curveSegments:10});g.translate(0,0,-d/2+b);return g}
-  const many=(g,n,p)=>{const m=new T.InstancedMesh(g,coat(WHITE),n);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;p.add(m);return m};
+    const g=new T.ExtrudeGeometry(s,{depth:d-2*b,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:2,curveSegments:3});g.translate(0,0,-d/2+b);return g}
+  const glaze=new T.MeshStandardMaterial({color:WHITE,roughness:.3,metalness:0,envMapIntensity:.95});
+  const many=(g,n,p)=>{const m=new T.InstancedMesh(g,glaze,n);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;p.add(m);return m};
   const D=new T.Object3D(), C=new T.Color(), items=[], ring=[], KEY=col('#2B2B2B');
   scene.fog=new T.Fog(col('#0A0A0A'),10.35,13.4);
   const proj=(s,make)=>{const g=new T.Group(),turn=new T.Group();g.add(turn);scene.add(g);ring.push({g,turn,s,step:make(turn)})};
@@ -245,22 +246,25 @@ function objects(){
       b.z+=(to-b.z)*k;D.position.set(b.x,b.y,b.z-(1-in_)*3.2);D.rotation.set(0,0,0);D.scale.setScalar(1);D.updateMatrix();bricks.setMatrixAt(i,D.matrix)});
     bricks.instanceMatrix.needsUpdate=true;
   }
-  const him=$('.him');let W=1,H=1,last=0,clock=0;
-  function size(){const w=innerWidth,v=canvas.clientHeight||innerHeight;gl.setPixelRatio(Math.min(devicePixelRatio||1,1.75));gl.setSize(w,v,false);cam.aspect=w/v;cam.updateProjectionMatrix();H=2*cam.position.z*Math.tan(cam.fov*Math.PI/360);W=H*cam.aspect}
+  const him=$('.him');let W=1,H=1,last=0,clock=0,dprCap=1.25,slow=0,seen=0;
+  function size(){const w=innerWidth,v=canvas.clientHeight||innerHeight;gl.setPixelRatio(Math.min(devicePixelRatio||1,dprCap));gl.setSize(w,v,false);cam.aspect=w/v;cam.updateProjectionMatrix();H=2*cam.position.z*Math.tan(cam.fov*Math.PI/360);W=H*cam.aspect}
   function frame(ms){
     const still=calm.matches,dt=still?1:Math.min(.05,(ms-last)/1000||.016);last=ms;if(!still)clock+=dt;
     const m=still?0:1-Math.exp(-dt*4);mouse.x+=(mouse.tx-mouse.x)*m;mouse.y+=(mouse.ty-mouse.y)*m;
-    const v=innerHeight,small=cam.aspect<1;let any=false;if(!still&&scrollY<v){him.style.setProperty('--hx',(-mouse.x*10).toFixed(1)+'px');him.style.setProperty('--hy',(scrollY*.12).toFixed(1)+'px')}
+    const v=innerHeight,small=cam.aspect<1;let any=false;const heroMove=!still&&scrollY<v?[(-mouse.x*10).toFixed(1)+'px',(scrollY*.12).toFixed(1)+'px']:null;
     items.forEach(i=>{const r=i.pin.getBoundingClientRect(),s=i.sec.getBoundingClientRect();i.g.visible=r.top<v&&r.bottom>0;if(!i.g.visible)return;any=true;
       const[x,y,z]=small?i.tall:i.wide,e=clamp(1-r.top/v),h=clamp(-s.top/Math.max(1,s.height-v)),fit=small?1:Math.min(1,cam.aspect/1.6);
       i.g.position.set(x*W,y*H-r.top/v*H,0);i.g.scale.setScalar(z*fit*(still?1:mix(.8,1,ease(e))));i.step(i.turn,clock,dt,e,h)});
     const a0=$('#home').getBoundingClientRect(),a1=$('#contact').getBoundingClientRect(),wt=a0.bottom>0?a0.top:a1.top<v?a1.top:null;
     wall.visible=wt!==null;lens(wall.visible?'wall':'rest');canvas.style.clipPath=wall.visible?`inset(${Math.max(0,wt)}px 0 ${Math.max(0,v-(wt+(a0.bottom>0?a0:a1).height))}px)`:'';if(wall.visible){any=true;stepWall(wt,v,small,clock,dt)}
-    const wr=$('#work').getBoundingClientRect(),wv=false;
+    const wv=false,wr=null;
     if(wv){any=true;const R=small?W*1.250:Math.min(W*.5,4.6),y=(small?.075:.1)*H-wr.top/v*H,base=small?Math.min(.5,W/5.4):.78*Math.min(1,cam.aspect/1.3);
       ring.forEach((q,i)=>{const w=wrap(i-spot),d=w>N/2?w-N:w,a=Math.abs(d);q.g.visible=a<1.7;if(!q.g.visible)return;const th=d*.72;q.g.position.set(Math.sin(th)*R*1.250,y,(Math.cos(th)-1)*R*1.150);q.g.rotation.y=-th*.55;q.g.scale.setScalar(q.s*base*mix(.82,1,ease(1-a)));q.step(q.turn,clock,dt,1,clamp(1-a*1.2))})}
     else ring.forEach(q=>q.g.visible=false);
     canvas.style.visibility=any?'':'hidden';if(any)gl.render(scene,cam);
+    // if frames keep running long, render at 1x instead
+    if(any&&!still&&dprCap>1){seen++;if(dt>.024)slow++;if(seen>=90){if(slow>45){dprCap=1;size()}seen=slow=0}}
+    if(heroMove)him.style.setProperty('--hx',heroMove[0]),him.style.setProperty('--hy',heroMove[1]);
     if(!still&&!document.hidden)requestAnimationFrame(frame);
   }
   const once=()=>requestAnimationFrame(frame);
