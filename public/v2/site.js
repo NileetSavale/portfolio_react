@@ -152,14 +152,14 @@ $$('.wait').forEach(e=>seen.observe(e));
 function objects(){
   const canvas=$('#bot'), T=THREE, col=h=>new T.Color(h).convertSRGBToLinear();
   const gl=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
-  gl.outputEncoding=T.sRGBEncoding; gl.shadowMap.enabled=true; gl.shadowMap.type=T.PCFShadowMap;
+  gl.outputEncoding=T.sRGBEncoding; gl.shadowMap.enabled=true; gl.shadowMap.type=T.PCFSoftShadowMap;
   const scene=new T.Scene(), cam=new T.PerspectiveCamera(28,1,.1,60); cam.position.z=10;
   const room=new T.Scene(); room.background=col('#030303');
   const lamp=(i,w,h,x,y,z)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(i,i,i),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);room.add(m)};
   lamp(5,4,1.2,-3.5,6,3.5); lamp(5,.5,8,-7,0,2.5); lamp(4,.5,8,7,1,-1.5);
   scene.environment=new T.PMREMGenerator(gl).fromScene(room,.03).texture;
   const key=new T.DirectionalLight('#fff',.95); key.position.set(-4,6,6); key.castShadow=true;
-  key.shadow.mapSize.set(1024,1024); key.shadow.bias=-.0006; key.shadow.normalBias=.025; key.shadow.radius=5;
+  key.shadow.mapSize.set(2048,2048); key.shadow.bias=-.0006; key.shadow.normalBias=.025; key.shadow.radius=5;
   Object.assign(key.shadow.camera,{left:-6,right:6,top:5,bottom:-5,near:1,far:22}); scene.add(key);
   const rim=new T.DirectionalLight(col('#F2330D'),1.5); rim.position.set(6,1,-2.5); scene.add(rim);
   const RED=col('#F22A04'), BONE=col('#DEDDD6'), INK=col('#070707'), WHITE=new T.Color(1,1,1);
@@ -168,7 +168,7 @@ function objects(){
   const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o};
   function block(w,h,d,r,b){const x=w/2-b,y=h/2-b,s=new T.Shape();s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);
     const g=new T.ExtrudeGeometry(s,{depth:d-2*b,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:2,curveSegments:3});g.translate(0,0,-d/2+b);return g}
-  const glaze=new T.MeshStandardMaterial({color:WHITE,roughness:.3,metalness:0,envMapIntensity:.95});
+  const glaze=new T.MeshStandardMaterial({color:WHITE,roughness:.34,metalness:0,envMapIntensity:.75});glaze.shadowSide=T.DoubleSide;
   const many=(g,n,p)=>{const m=new T.InstancedMesh(g,glaze,n);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;p.add(m);return m};
   const D=new T.Object3D(), C=new T.Color(), items=[], ring=[], KEY=col('#2B2B2B');
   scene.fog=new T.Fog(col('#0A0A0A'),10.35,13.4);
