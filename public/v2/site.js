@@ -166,10 +166,10 @@ function objects(){
   const coat=c=>new T.MeshPhysicalMaterial({color:c,roughness:.34,reflectivity:.25,envMapIntensity:.75,clearcoat:.6,clearcoatRoughness:.14,side:T.DoubleSide});
   const red=coat(RED), bone=coat(BONE), ink=coat(INK);
   const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o};
-  function block(w,h,d,r,b){const x=w/2-b,y=h/2-b,s=new T.Shape();s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);
-    const g=new T.ExtrudeGeometry(s,{depth:d-2*b,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:2,curveSegments:3});g.translate(0,0,-d/2+b);return g}
+  function block(w,h,d,r,b,lite){const x=w/2-b,y=h/2-b,s=new T.Shape();s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);
+    const g=new T.ExtrudeGeometry(s,{depth:d-2*b,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:lite?2:4,curveSegments:lite?3:10});g.translate(0,0,-d/2+b);return g}
   const glaze=new T.MeshStandardMaterial({color:WHITE,roughness:.34,metalness:0,envMapIntensity:.75});glaze.shadowSide=T.DoubleSide;
-  const many=(g,n,p)=>{const m=new T.InstancedMesh(g,glaze,n);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;p.add(m);return m};
+  const many=(g,n,p,mat)=>{const m=new T.InstancedMesh(g,mat||coat(WHITE),n);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;p.add(m);return m};
   const D=new T.Object3D(), C=new T.Color(), items=[], ring=[], KEY=col('#2B2B2B');
   scene.fog=new T.Fog(col('#0A0A0A'),10.35,13.4);
   const proj=(s,make)=>{const g=new T.Group(),turn=new T.Group();g.add(turn);scene.add(g);ring.push({g,turn,s,step:make(turn)})};
@@ -232,7 +232,7 @@ function objects(){
 
 
   // The wall behind the name: most blocks sit flush, a few will not. It opens the page and closes it
-  const wall=new T.Group();scene.add(wall);const WN=34,WM=20,bricks=many(block(.48,.48,.62,.05,.025),WN*WM,wall),brick=[];
+  const wall=new T.Group();scene.add(wall);const WN=34,WM=20,bricks=many(block(.48,.48,.62,.05,.025,true),WN*WM,wall,glaze),brick=[];
   {let s=77;const R=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<WN*WM;i++){const bad=R()<.075;brick.push({x:(i%WN-WN/2+.5)*.52,y:(Math.floor(i/WN)-WM/2+.5)*.52,bad,ph:R()*6.28,amp:.35+R()*.7,z:0,from:R()});bricks.setColorAt(i,bad?RED:C.copy(col('#1A1A1A')).lerp(col('#0E0E0E'),R()))}}
   const ray=new T.Raycaster(),flat=new T.Plane(),hit=new T.Vector3(),N3=new T.Vector3(),P3=new T.Vector3(),M2=new T.Vector2();let rise=calm.matches?1:0,mode='';
   const lens=(m)=>{if(m===mode)return;mode=m;const w=m==='wall';scene.fog.near=w?8.5:10.6;scene.fog.far=w?18.5:15;const c=key.shadow.camera,k=w?12:6;c.left=-k;c.right=k;c.top=w?9:5;c.bottom=w?-9:-5;c.far=w?34:22;c.updateProjectionMatrix();rim.intensity=w?.25:1.5;key.intensity=w?1.35:.95};
