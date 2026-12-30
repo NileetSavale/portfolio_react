@@ -3,6 +3,9 @@
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t, ease=t=>{t=clamp(t);return t*t*(3-2*t)};
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
+const coarse=matchMedia('(pointer:coarse)').matches;let lastW=innerWidth;
+// Phones fire resize whenever the address bar slides in or out. Only re-lay the page out when the width really changes.
+addEventListener('resize',()=>{if(coarse&&innerWidth===lastW)return;lastW=innerWidth;dispatchEvent(new Event('relayout'))});
 const mouse={x:0,y:0,tx:0,ty:0};
 let wrongTotal=22, opened=0, paintTiles=()=>{};
 addEventListener('pointermove',e=>{mouse.tx=e.clientX/innerWidth*2-1;mouse.ty=e.clientY/innerHeight*2-1},{passive:true});
@@ -45,7 +48,7 @@ function closeMenu(){nav.classList.remove('open');menu.setAttribute('aria-expand
 menu.addEventListener('click',()=>{const o=!nav.classList.contains('open');nav.classList.toggle('open',o);menu.setAttribute('aria-expanded',o)});
 $$('#links a').forEach(a=>a.addEventListener('click',closeMenu));
 addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
-addEventListener('resize',()=>{from=null;fly()});
+addEventListener('relayout',()=>{from=null;fly()});
 document.fonts&&document.fonts.ready.then(()=>{from=null;fly()});
 /* a red stain spreads through the name around the cursor, then dries back */
 if(matchMedia('(hover:hover)').matches){const h=$('#home h1'),sp=[first,last];let st=[],lx=-1e4,ly=-1e4,raf=0,prev=0;
@@ -95,8 +98,8 @@ let spot=N,rest=0,spin=0,held=false;
 const ringEl=$('#ring'),devs=[...ringEl.children],work=$('#work');let RW=600;
 function sizeRing(){const wr=work.getBoundingClientRect(),top=$('#work .bar').getBoundingClientRect().bottom-wr.top,
     low=Math.min(...real.map(c=>c.querySelector('h3').getBoundingClientRect().top))-wr.top,small=innerWidth<=820,
-    room=Math.max(160,low-top-(small?36:48)),W=Math.min(small?innerWidth*.8:innerWidth*.52,(room)/(.625)+0,940);
-  RW=W;const H=W*.625+26;work.style.setProperty('--W',W+'px');work.style.setProperty('--H',H+'px');work.style.setProperty('--P',W*1.4+'px');work.style.setProperty('--cy',(small?Math.max((top+low)/2,low-H/2-30):(top+low)/2)+'px');
+    room=Math.max(160,low-top-(small?36:48)),W=Math.min(small?innerWidth*.9:innerWidth*.52,(room)/(.625)+0,940);
+  RW=W;const H=W*.625+26;work.style.setProperty('--W',W+'px');work.style.setProperty('--H',H+'px');work.style.setProperty('--P',W*1.4+'px');work.style.setProperty('--cy',(top+low)/2+'px');
   devs.forEach(d=>{if(d.classList.contains('phone')){d.style.height=(W*.457+28)+'px';d.style.top=`calc(var(--cy) - ${(W*.457+28)/2}px)`}})}
 function spinRing(){const R=RW*1.6;devs.forEach((d,k)=>{let o=wrap(k-spot);if(o>N/2)o-=N;const a=o*.6,f=Math.abs(o);
     if(f>1.75){d.style.visibility='hidden';return}d.style.visibility='';
@@ -112,7 +115,7 @@ function stop(){if(spin){cancelAnimationFrame(spin);spin=0;reel.classList.remove
 const by=d=>{stop();go(Math.round(spot)+d)};
 $('#back').addEventListener('click',()=>by(-1));$('#next').addEventListener('click',()=>by(1));
 reel.addEventListener('scroll',turn,{passive:true});
-sizeRing();document.fonts&&document.fonts.ready.then(()=>{sizeRing();turn()});let seat=pitch();addEventListener('resize',()=>{sizeRing();const n=Math.round(spot);reel.scrollTo({left:n*pitch(),behavior:'instant'});turn()});
+sizeRing();document.fonts&&document.fonts.ready.then(()=>{sizeRing();turn()});let seat=pitch();addEventListener('relayout',()=>{sizeRing();const n=Math.round(spot);reel.scrollTo({left:n*pitch(),behavior:'instant'});turn()});
 reel.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target===reel){e.preventDefault();openP(Math.round(spot));return}const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();by(d)}});
 {let from=null,at=0,moved=0;
 reel.addEventListener('pointerdown',e=>{stop();if(e.pointerType!=='mouse'||e.button||e.target.closest('a'))return;from=e.clientX;at=reel.scrollLeft;moved=0;held=true});
@@ -139,7 +142,7 @@ if(!calm.matches)new IntersectionObserver((es,io)=>{if(!es.some(e=>e.isIntersect
   const f=t=>{const k=clamp((t-t0)/1500);reel.scrollLeft=mix(a,z,1-(1-k)**4);if(k<1)spin=requestAnimationFrame(f);else{spin=0;reel.classList.remove('drag');turn()}};spin=requestAnimationFrame(f)},{threshold:.5}).observe($('#work'));
 if(!calm.matches&&window.Lenis)window.glide=new Lenis({autoRaf:true,anchors:true,lerp:.11});
 $$('.pick button').forEach(b=>b.addEventListener('click',()=>{$$('.pick button').forEach(x=>x.setAttribute('aria-pressed',x===b));wrongTotal=+b.dataset.n;count22()}));
-addEventListener('scroll',page,{passive:true}); addEventListener('resize',page); page();
+addEventListener('scroll',page,{passive:true}); addEventListener('relayout',page); page();
 const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.remove('wait');seen.unobserve(e.target)}}),{threshold:.25});
 $$('.wait').forEach(e=>seen.observe(e));
 {const f=$('#ask'),st=$('.status',f);f.addEventListener('input',e=>e.target.removeAttribute('aria-invalid'));f.addEventListener('submit',e=>{e.preventDefault();const bad=[...f.elements].find(x=>x.required&&!x.checkValidity());if(bad){st.textContent=bad.name==='email'&&bad.value?'That email address doesn’t look right.':'Please fill in your '+bad.name+'.';bad.setAttribute('aria-invalid','true');bad.focus();return}const btn=f.querySelector('button[type=submit]');btn.disabled=true;st.textContent='Sending…';
@@ -248,7 +251,7 @@ function objects(){
       b.z+=(to-b.z)*k;D.position.set(b.x,b.y,b.z-(1-in_)*3.2);D.rotation.set(0,0,0);D.scale.setScalar(1);D.updateMatrix();bricks.setMatrixAt(i,D.matrix)});
     bricks.instanceMatrix.needsUpdate=true;
   }
-  const him=$('.him');let W=1,H=1,last=0,clock=0,dprCap=1.25,slow=0,seen=0;
+  const him=$('.him');let W=1,H=1,last=0,clock=0,dprCap=coarse?1:1.25,slow=0,seen=0;
   function size(){const w=innerWidth,v=canvas.clientHeight||innerHeight;gl.setPixelRatio(Math.min(devicePixelRatio||1,dprCap));gl.setSize(w,v,false);cam.aspect=w/v;cam.updateProjectionMatrix();H=2*cam.position.z*Math.tan(cam.fov*Math.PI/360);W=H*cam.aspect}
   function frame(ms){
     const still=calm.matches,dt=still?1:Math.min(.05,(ms-last)/1000||.016);last=ms;if(!still)clock+=dt;
@@ -271,7 +274,7 @@ function objects(){
   }
   const once=()=>requestAnimationFrame(frame);
   paintTiles=()=>{if(calm.matches)once()};
-  addEventListener('resize',()=>{size();if(calm.matches)once()});
+  addEventListener('relayout',()=>{size();if(calm.matches)once()});
   addEventListener('scroll',()=>{if(calm.matches)once()},{passive:true});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=performance.now();once()}});
   calm.addEventListener('change',once);
